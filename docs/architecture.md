@@ -239,18 +239,23 @@ were removed when the analytics dashboard replaced it.
 
 ## Configuration
 
-`src/config/env.js` normalizes env into `env.api.baseUrl` and
-`env.auth.baseUrl` / `env.auth.basePath` / `env.auth.trustedOrigins` with
-production defaults (`https://asia-electronics-backend.vercel.app/api/v1`,
-`https://www.asiaelectronicsonline.com`, `/api/auth`). See `.env.example`:
+`src/config/env.js` hardcodes the production service URLs into
+`env.api.baseUrl` and `env.auth.baseUrl` / `env.auth.basePath` /
+`env.auth.trustedOrigins`:
+
+- Backend API: `https://asia-electronics-backend-qqm1.onrender.com/api/v1`
+- Auth base URL: `https://www.asiaelectronicsonline.com`
+- Auth base path: `/api/auth`
+- Trusted origins: both `https://www.asiaelectronicsonline.com` and `https://asiaelectronicsonline.com`
+
+The browser auth client uses `window.location.origin` so `/api/auth/*` stays
+on the exact www or apex host the user is on. `NEXT_PUBLIC_API_URL`,
+`BETTER_AUTH_URL`, `BETTER_AUTH_BASE_PATH`, and `BETTER_AUTH_TRUSTED_ORIGINS`
+are no longer read for routing.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `https://asia-electronics-backend.vercel.app/api/v1` | Backend base URL (browser-reachable; used server-side too) |
 | `BETTER_AUTH_SECRET` | — | Signs session tokens + encrypts the JWT private key at rest (server-only, never committed) |
-| `BETTER_AUTH_URL` | `https://www.asiaelectronicsonline.com` | Public base URL of this app |
-| `BETTER_AUTH_BASE_PATH` | `/api/auth` | Mount path of the Better Auth API |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | — | Comma-separated extra trusted browser origins (base URL origin is always trusted) |
 | `BETTER_AUTH_JWT_ALGORITHM` | `RS256` | JWT plugin key algorithm |
 | `BETTER_AUTH_JWT_EXPIRATION_TIME` | `15m` | JWT lifetime |
 | `MONGODB_URI` | — | MongoDB connection for Better Auth persistence (server-only) |

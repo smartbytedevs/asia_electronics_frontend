@@ -38,25 +38,27 @@ on the explicit, documented local configuration.
 | `src/lib/backend-auth.js` | Acquires the Better Auth JWT for the current session (`auth.api.getToken`) |
 | `src/lib/api-client.js` | Minimal HTTP client for the Asia Electronics backend (`Authorization: Bearer <JWT>`) |
 | `src/app/api/auth/[...all]/route.js` | Next.js App Router handler exposing all Better Auth endpoints |
-| `src/config/env.js` | `env.api.baseUrl` / `env.auth.baseUrl` / `env.auth.basePath` |
+| `src/config/env.js` | Hardcoded production service URLs (`env.api.baseUrl` / `env.auth.*`) |
 
 ## Environment variables
 
-See `.env.example`. Required for local development:
+Production service URLs and allowed origins are hardcoded in
+`src/config/env.js`, `src/lib/auth.js`, and `src/lib/auth-client.js`, so
+`BETTER_AUTH_URL`, `BETTER_AUTH_BASE_PATH`, `BETTER_AUTH_TRUSTED_ORIGINS`,
+`NEXT_PUBLIC_BETTER_AUTH_URL`, `NEXT_PUBLIC_BETTER_AUTH_BASE_PATH`, and
+`NEXT_PUBLIC_API_URL` are no longer required to route traffic correctly.
+
+Server-only values that still come from the environment:
 
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | — | Required. Signs session tokens and encrypts the JWT private key at rest. Generate with `openssl rand -base64 32`. |
-| `BETTER_AUTH_URL` | `http://localhost:3000` | Public base URL of this app. |
-| `BETTER_AUTH_BASE_PATH` | `/api/auth` | Mount path of the Better Auth API. |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | — | Comma-separated extra browser origins trusted for cookies / CSRF. The `baseUrl` origin is always trusted automatically. Production: `https://www.asiaelectronicsonline.com,https://asiaelectronicsonline.com`. |
 | `BETTER_AUTH_JWT_ALGORITHM` | `RS256` | Asymmetric algorithm for the JWT plugin key pair. |
 | `BETTER_AUTH_JWT_EXPIRATION_TIME` | `15m` | JWT lifetime. |
 | `MONGODB_URI` | — | Required. Connection string for the database that persists Better Auth data. The database name comes from the URI (e.g. `asiaelectronics`). Server-side only; never committed. |
 
 `BETTER_AUTH_SECRET` and `MONGODB_URI` are read from the environment in the
-server modules; the rest flow through `src/config/env.js` (or the auth module
-directly).
+server modules; production routing values are defined in source.
 
 ## Endpoints
 
@@ -225,29 +227,26 @@ www site):
 
 | | Production value |
 | --- | --- |
-| Frontend (this app) | `https://www.asiaelectronicsonline.com` (apex `https://asiaelectronicsonline.com` 308-redirects to it) |
+| Frontend (this app) | `https://www.asiaelectronicsonline.com` and `https://asiaelectronicsonline.com` |
 | Better Auth base path | `https://www.asiaelectronicsonline.com/api/auth` |
 | JWT minting endpoint | `GET https://www.asiaelectronicsonline.com/api/auth/token` (session cookie required) |
 | JWKS | `GET https://www.asiaelectronicsonline.com/api/auth/jwks` |
 | Issuer / Audience | `https://www.asiaelectronicsonline.com` |
 | Algorithm | `RS256` |
-| Backend base URL | `https://asia-electronics-backend.vercel.app/api/v1` |
+| Backend base URL | `https://asia-electronics-backend-qqm1.onrender.com/api/v1` |
 | Backend issuer/audience/JWKS env | `BETTER_AUTH_ISSUER`, `BETTER_AUTH_AUDIENCE`, `BETTER_AUTH_JWKS_URL` = `https://www.asiaelectronicsonline.com` (`.../api/auth/jwks`) |
 | Authenticated endpoint (current) | `GET /me` |
 | Auth transport | `Authorization: Bearer <JWT>` |
 
-Frontend production env vars (Vercel):
+Frontend production routing is hardcoded in source (no env var required):
 
-```dotenv
-BETTER_AUTH_URL=https://www.asiaelectronicsonline.com
-BETTER_AUTH_BASE_PATH=/api/auth
-BETTER_AUTH_TRUSTED_ORIGINS=https://www.asiaelectronicsonline.com,https://asiaelectronicsonline.com
-BETTER_AUTH_JWT_ALGORITHM=RS256
-BETTER_AUTH_JWT_EXPIRATION_TIME=15m
-NEXT_PUBLIC_API_URL=https://asia-electronics-backend.vercel.app/api/v1
-```
+- Server Better Auth `baseURL`: `https://www.asiaelectronicsonline.com`
+- Trusted origins: `https://www.asiaelectronicsonline.com`, `https://asiaelectronicsonline.com`
+- Browser Better Auth `baseURL`: `window.location.origin` (the exact www or apex host the user is on)
+- Backend API base URL: `https://asia-electronics-backend-qqm1.onrender.com/api/v1`
+- Better Auth stays routed through this Next.js app at `/api/auth`
 
-Backend production env vars (Vercel):
+Backend production env vars (Render):
 
 ```dotenv
 BETTER_AUTH_JWKS_URL=https://www.asiaelectronicsonline.com/api/auth/jwks
